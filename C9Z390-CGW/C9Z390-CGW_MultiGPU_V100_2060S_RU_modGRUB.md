@@ -272,6 +272,7 @@ Khi kiểm tra IFR của `Super.ROM`, có **5 nhóm offset có mã hóa ngược
 | **G2** | `0x09F5` | `0900` | `F0` | `05` | PEG1 LTR | `01` | **`00`** | Tắt LTR SLOT3 |
 | **G2** | `0x09F8` | `0900` | `F0` | `08` | PEG0 OBFF | `01` | **`00`** | Tắt OBFF SLOT6 |
 | **G2** | `0x09F9` | `0900` | `F0` | `09` | PEG1 OBFF | `01` | **`00`** | Tắt OBFF SLOT3 |
+| **G2** | `0x0A6C` | `0A00` | `60` | `0C` | VT-d (Intel IOMMU) | `01` | **`00`** | Tắt VT-d cho bare-metal (không chạy Proxmox/VFIO) |
 | **BẮT BUỘC** | **`0x0A6D`** | `0A00` | `60` | `0D` | **Above 4GB MMIO BIOS Assignment** | `00` | **`01`** | **SA RC Above 4G (BỊ ẨN)** |
 | **G2** | `0x0A96` | `0A00` | `90` | `06` | DMI Link ASPM (SA) | `03` | **`00`** | Tắt DMI ASPM phía SA |
 | **G1** | **`0x0A9A`** | `0A00` | `90` | `0A` | Primary Display | `03` | **`01`** | `01`=PEG (`00`=IGFX nếu dùng iGPU) |
@@ -397,12 +398,13 @@ setup_var_3 0x09F9 0x00
 setup_var_3 0x0A96 0x00
 setup_var_3 0x1083 0x00
 
-# 4. Tat Spread Spectrum (CHU Y DAO CUC 0x09E3=0x01), Clock Gating (DAO CUC 0x0C5D=0x01), D3Cold & SGX
+# 4. Tat Spread Spectrum (CHU Y DAO CUC 0x09E3=0x01), Clock Gating (DAO CUC 0x0C5D=0x01), D3Cold, SGX & VT-d
 setup_var_3 0x09E3 0x01
 setup_var_3 0x0BAB 0x00
 setup_var_3 0x0C5D 0x01
 setup_var_3 0x043C 0x00
 setup_var_3 0x07AF 0x00
+setup_var_3 0x0A6C 0x00
 ```
 
 Xong xuôi gõ:
@@ -436,13 +438,24 @@ setup_var_3 0x0AA4 0x07
 
 ---
 
-### Mẹo chạy hàng loạt bằng file `.cfg` trên `modGRUBShell.efi`
-Bạn có thể chép các dòng lệnh trên vào file `z390_multigpu.cfg` (lưu định dạng **Unix LF `\n`**, tuyệt đối không dùng CRLF của Windows) ở thư mục gốc USB FAT32, rồi trong `modGRUBShell.efi` gõ:
+### Chạy hàng loạt 1 lệnh bằng bộ 4 file `.cfg` đã tạo sẵn trong `grub_scripts/` *(Kịch bản A — KHÔNG xuất hình qua iGPU)*
+
+Tôi đã xuất sẵn 4 file chuẩn **ASCII + Unix LF (`\n`)** trong thư mục `grub_scripts/`:
+- `grub_scripts/z390_multigpu_mod.cfg` — Áp dụng **toàn bộ Giai đoạn 1 + Giai đoạn 2** (38 offset: Above 4G kép, thuần UEFI/tắt CSM, SLOT6=2060S EFI, SLOT3=V100 Disabled, Primary Display=PEG, tắt iGPU, bật Detect Non-Compliance, mở cứng PEG0/PEG1, khóa Gen3, tắt toàn bộ ASPM/LTR/OBFF/SSC/Clock Gating/D3Cold/SGX và **tắt VT-d `0x0A6C=0x00`**). Không tự reboot để bạn xem log trước.
+- `grub_scripts/z390_multigpu_test.cfg` — Tự bật `set pager=1` dừng từng trang (`--MORE--`, nhấn `Space`/`Enter` để lật) đọc kiểm tra lại toàn bộ offset kèm giá trị mong đợi.
+- `grub_scripts/z390_multigpu_fix.cfg` — Các tinh chỉnh xử lý sự cố (đang comment `#` sẵn: hạ SLOT3 về Gen2 `0x09D5=0x02`, hạ `Max TOLUD` về 2.5GB/2GB, chỉnh De-emphasis/Static Eq cho riser dài, bật lại VT-d nếu sau này cần, bật Peer Memory Write, hoặc bật lại iGPU khẩn cấp).
+- `grub_scripts/z390_multigpu_revert.cfg` — Hoàn tác toàn bộ 42 offset về đúng mặc định gốc `StdDefaults` trong `Super.ROM` mà không cần Clear CMOS `JBT1`.
+
+**Cách chạy trong `modGRUBShell.efi`:**
+1. Chép cả 4 file `.cfg` vào **thư mục gốc USB FAT32** (cùng USB chứa `modGRUBShell.efi`).
+2. Boot vào `modGRUBShell.efi` và gõ:
 ```text
-search --file /z390_multigpu.cfg --set=root
-source /z390_multigpu.cfg
+search --file /z390_multigpu_mod.cfg --set=root
+source /z390_multigpu_mod.cfg
+source /z390_multigpu_test.cfg
 reboot
 ```
+*(Nếu `search` không khả dụng, dùng `ls` tìm phân vùng USB như `(hd0,gpt1)` hoặc `(hd0,msdos1)` rồi gõ `source (hd0,gpt1)/z390_multigpu_mod.cfg`; nếu bản GRUB không có `source`, thay bằng `configfile` hoặc dấu chấm `.`. Khi chỉnh sửa file `fix.cfg` trên Windows, luôn giữ định dạng **Unix LF**, không lưu CRLF).*
 
 ---
 
