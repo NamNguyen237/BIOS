@@ -438,24 +438,83 @@ setup_var_3 0x0AA4 0x07
 
 ---
 
-### Chạy hàng loạt 1 lệnh bằng bộ 4 file `.cfg` đã tạo sẵn trong `grub_scripts/` *(Kịch bản A — KHÔNG xuất hình qua iGPU)*
+### Chạy hàng loạt 1 lệnh bằng bộ file `.cfg` đã tạo sẵn trong `grub_scripts/`
 
-Tôi đã xuất sẵn 4 file chuẩn **ASCII + Unix LF (`\n`)** trong thư mục `grub_scripts/`:
+Tôi đã xuất sẵn bộ 8 file chuẩn **ASCII + Unix LF (`\n`)** trong thư mục `grub_scripts/`:
+
+**Nhóm Kịch bản A — Xuất hình qua RTX 2060S (`SLOT6`) + V100 (`SLOT3`), tắt iGPU:**
 - `grub_scripts/z390_multigpu_mod.cfg` — Áp dụng **toàn bộ Giai đoạn 1 + Giai đoạn 2** (38 offset: Above 4G kép, thuần UEFI/tắt CSM, SLOT6=2060S EFI, SLOT3=V100 Disabled, Primary Display=PEG, tắt iGPU, bật Detect Non-Compliance, mở cứng PEG0/PEG1, khóa Gen3, tắt toàn bộ ASPM/LTR/OBFF/SSC/Clock Gating/D3Cold/SGX và **tắt VT-d `0x0A6C=0x00`**). Không tự reboot để bạn xem log trước.
 - `grub_scripts/z390_multigpu_test.cfg` — Tự bật `set pager=1` dừng từng trang (`--MORE--`, nhấn `Space`/`Enter` để lật) đọc kiểm tra lại toàn bộ offset kèm giá trị mong đợi.
-- `grub_scripts/z390_multigpu_fix.cfg` — Các tinh chỉnh xử lý sự cố (đang comment `#` sẵn: hạ SLOT3 về Gen2 `0x09D5=0x02`, hạ `Max TOLUD` về 2.5GB/2GB, chỉnh De-emphasis/Static Eq cho riser dài, bật lại VT-d nếu sau này cần, bật Peer Memory Write, hoặc bật lại iGPU khẩn cấp).
+
+**Nhóm Kịch bản B — Xuất hình qua Intel iGPU (mainboard) + chạy thuần V100 (tháo 2060S):**
+- `grub_scripts/z390_igpu_v100_mod.cfg` — Bản đầy đủ 39 offset cho chế độ **iGPU Display (`0x0A9A=0x00`, `0x0AA0=0x01`, `0x0B46=0x00`) + V100** (tắt OPROM cả `SLOT6`/`SLOT3`/`SLOT1`, dùng được khi cắm V100 ở **SLOT6 x16** lẫn **SLOT3 x8**).
+- `grub_scripts/z390_igpu_v100_test.cfg` — Đọc kiểm tra lại toàn bộ 40 offset của chế độ iGPU + V100.
+- `grub_scripts/z390_switch_to_igpu.cfg` — Chuyển nhanh 7 lệnh từ chế độ 2060S sang xuất hình qua **iGPU** (giữ nguyên toàn bộ Above 4G/UEFI/PEG/ASPM/VT-d đã mod).
+- `grub_scripts/z390_switch_to_2060s.cfg` — Chuyển nhanh 6 lệnh ngược lại sang xuất hình qua **RTX 2060S (`SLOT6`)** và tắt iGPU.
+
+**Nhóm Troubleshooting & Hoàn tác:**
+- `grub_scripts/z390_multigpu_fix.cfg` — Các tinh chỉnh xử lý sự cố (đang comment `#` sẵn: hạ SLOT3 `0x09D5=0x02` hoặc SLOT6 `0x09D4=0x02` về Gen2, hạ `Max TOLUD` về 2.5GB/2GB, chỉnh De-emphasis/Static Eq cho riser dài, bật lại VT-d nếu sau này cần, bật Peer Memory Write, hoặc bật lại iGPU khẩn cấp).
 - `grub_scripts/z390_multigpu_revert.cfg` — Hoàn tác toàn bộ 42 offset về đúng mặc định gốc `StdDefaults` trong `Super.ROM` mà không cần Clear CMOS `JBT1`.
 
-**Cách chạy trong `modGRUBShell.efi`:**
-1. Chép cả 4 file `.cfg` vào **thư mục gốc USB FAT32** (cùng USB chứa `modGRUBShell.efi`).
-2. Boot vào `modGRUBShell.efi` và gõ:
+---
+
+### Hướng dẫn tìm đúng phân vùng USB trong `modGRUBShell.efi` (cho máy cắm nhiều ổ NVMe/SATA)
+
+*(Các lệnh `search -f`, `search -l`, `ls -lh`, `set pager=1`, `source`, `halt`, `reboot` đều đã được xác nhận có sẵn trong `modGRUBShell.efi`.)*
+
+> **Chuẩn bị trước trên Windows:** Format USB ở định dạng **FAT32** (MBR hay GPT đều được — **không dùng exFAT** vì GRUB không đọc được), đặt nhãn ổ USB ngắn dễ nhớ (ví dụ **`BIOSUSB`**), và copy các file `.cfg` trực tiếp vào **thư mục gốc USB** (`X:\z390_*.cfg`).
+
+#### Cách 1 — Nhanh nhất: Kiểm tra ngay `$root` hiện tại (nhiều máy tự trỏ sẵn vào USB vừa boot)
 ```text
-search --file /z390_multigpu_mod.cfg --set=root
-source /z390_multigpu_mod.cfg
-source /z390_multigpu_test.cfg
-reboot
+echo $root
+ls /
 ```
-*(Nếu `search` không khả dụng, dùng `ls` tìm phân vùng USB như `(hd0,gpt1)` hoặc `(hd0,msdos1)` rồi gõ `source (hd0,gpt1)/z390_multigpu_mod.cfg`; nếu bản GRUB không có `source`, thay bằng `configfile` hoặc dấu chấm `.`. Khi chỉnh sửa file `fix.cfg` trên Windows, luôn giữ định dạng **Unix LF**, không lưu CRLF).*
+Nếu `ls /` hiện ngay các file `z390_*.cfg` thì bạn chạy thẳng `source /ten_file.cfg` luôn, không cần tìm nữa.
+
+#### Cách 2 — Tự động tìm xuyên qua mọi ổ cứng bằng `search` (khuyên dùng khi cắm nhiều ổ)
+- **Tìm theo tên file `.cfg`:**
+  ```text
+  search -f /z390_multigpu_mod.cfg --set=root
+  echo $root
+  ls /
+  ```
+  *(Đổi `/z390_multigpu_mod.cfg` thành đúng file bạn muốn chạy, ví dụ `/z390_switch_to_igpu.cfg`. Nếu bạn để file trong thư mục con `grub_scripts` thì phải gõ đủ `/grub_scripts/z390_switch_to_igpu.cfg`.)*
+- **Hoặc tìm theo nhãn (Label) của USB** *(nếu bạn đã đặt tên ổ USB trên Windows là `BIOSUSB`)*:
+  ```text
+  search -l BIOSUSB --set=root
+  echo $root
+  ls /
+  ```
+
+#### Cách 3 — Dò thủ công bằng `ls -lh` (khi cắm 4–10 ổ NVMe/SSD/HDD)
+1. Bật phân trang trước để danh sách ổ không bị trôi quá màn hình, rồi liệt kê chi tiết toàn bộ phân vùng:
+   ```text
+   set pager=1
+   ls -lh
+   ```
+   *(Nhấn `Space` hoặc `Enter` để lật trang khi thấy `--MORE--`, nhấn `q` để thoát sớm.)*
+2. Nhận diện đúng phân vùng USB dựa trên **3 dấu hiệu**:
+   - **Filesystem:** `fat` *(ổ Windows là `ntfs`, Linux là `ext2`)*.
+   - **Total size:** khớp dung lượng USB (ví dụ `14 GiB`, `29 GiB`, `58 GiB`) — **tránh nhầm** với phân vùng EFI System của ổ Windows (cũng là `fat` nhưng chỉ `100 MiB`–`500 MiB`).
+   - **Label:** khớp nhãn ổ USB của bạn (ví dụ `Label "BIOSUSB"`).
+3. Kiểm tra đúng nội dung phân vùng đó **(lưu ý BẮT BUỘC có dấu `/` ở cuối, và có thể bấm `Tab` để tự điền tên file)**:
+   ```text
+   ls (hd3,msdos1)/
+   ```
+   *(Thay `(hd3,msdos1)` bằng đúng tên phân vùng bạn thấy ở bước 2, ví dụ `(hd4,gpt1)`.)*
+4. Gán `$root` và chạy script:
+   ```text
+   set root=(hd3,msdos1)
+   source /z390_multigpu_mod.cfg
+   source /z390_multigpu_test.cfg
+   ```
+   *(Hoặc chạy thẳng không cần `set root`: `source (hd3,msdos1)/z390_multigpu_mod.cfg`.)*
+5. Cuối cùng gõ **`reboot`** (để khởi động lại ngay) hoặc **`halt`** (để tắt hẳn máy tháo/lắp card trước khi bật lại).
+
+> **Các lỗi hay gặp khi tìm USB trong GRUB:**
+> - Gõ `ls (hd3,msdos1)` **thiếu dấu `/` ở cuối** → GRUB chỉ hiện thông tin phân vùng, không hiện danh sách file. Phải gõ **`ls (hd3,msdos1)/`**.
+> - Để file trong thư mục con `grub_scripts/` nhưng lại gõ `search -f /z390_...` → báo `no such device`. Phải gõ đúng đường dẫn tương đối từ gốc USB.
+> - Lưu file `.cfg` bằng định dạng CRLF trên Windows → GRUB báo lỗi cú pháp. Khi tự sửa `fix.cfg`, luôn giữ **Unix LF (`\n`)**.
 
 ---
 
