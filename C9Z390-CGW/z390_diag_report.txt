@@ -1,0 +1,96 @@
+﻿======================================================================
+ Supermicro C9Z390-CGW - AUTO VERIFY NVRAM & MULTI-GPU DIAGNOSTICS
+ Thoi gian: 2026-12-12 16:50:35
+======================================================================
+
+[1] THONG TIN HE THONG & CHE DO BOOT
+  Mainboard : Supermicro C9Z390-CGW
+  BIOS      : 1.3 (6/3/2020 7:00:00 AM)
+  RAM       : 63.9 GB
+  Boot Mode : UEFI (OK)
+  SecureBoot: False
+
+[2] TU DONG KIEM TRA 38 OFFSET TRONG NVRAM 'Setup' (PASS / FAIL)
+  [INFO] Bien NVRAM 'Setup' tren Supermicro AMI Aptio V la BS+NV (chi doc duoc o UEFI Boot/modGRUB, khong mo cho Windows Runtime -> Win32Err=203 la BINH THUONG).
+         Hay xem muc [5] ben duoi de xac nhan Above 4G (256 GB) & PEG1 (16.03 GB) da hoat dong thuc te trong Windows.
+
+[3] CHAN DOAN TOAN BO CARD NVIDIA TRONG WINDOWS DEVICE MANAGER
+  ------------------------------------------------------------------
+  Ten thiet bi : PCI Device
+  Class / Stt  :  | Status=Error | Code 28: Drivers are not installed (Chua cai driver)
+  Device ID    : PCI\VEN_10DE&DEV_1ADB&SUBSYS_134E10DE&REV_A1\4&3046CD5D&0&0308
+  Vi tri PCIe  : PCI bus 1, device 0, function 3
+  PCIe Link    : Gen1 x8
+  Driver / Svc : ver= | inf= | svc=
+  ProblemStatus: 0xC0000490
+  Memory BAR   : (KHONG DUOC CAP TAI NGUYEN MEMORY - thuong la Code 12 / Code 22 / Code 43)
+  ------------------------------------------------------------------
+  Ten thiet bi : NVIDIA GeForce RTX 2060 SUPER
+  Class / Stt  : Display | Status=OK | OK (Hoat dong binh thuong)
+  Device ID    : PCI\VEN_10DE&DEV_1F06&SUBSYS_134E10DE&REV_A1\4&3046CD5D&0&0008
+  Vi tri PCIe  : PCI bus 1, device 0, function 0
+  PCIe Link    : Gen1 x8
+  Driver / Svc : ver=32.0.15.7283 | inf=oem45.inf | svc=nvlddmkm
+  Memory BAR   : 0x000090000000 - 0x0000910FFFFF (17.0 MB) [<4G]
+  Memory BAR   : 0x000090000000 - 0x0000910FFFFF (17.0 MB) [<4G]
+  Memory BAR   : 0x004410000000 - 0x0044220FFFFF (289.0 MB) [ABOVE 4G]
+  Memory BAR   : 0x004410000000 - 0x0044220FFFFF (289.0 MB) [ABOVE 4G]
+  Memory BAR   : 0x004420000000 - 0x004421FFFFFF (32.0 MB) [ABOVE 4G]
+  Memory BAR   : 0x004420000000 - 0x004421FFFFFF (32.0 MB) [ABOVE 4G]
+  ------------------------------------------------------------------
+  Ten thiet bi : NVIDIA Tesla V100-SXM2-16GB
+  Class / Stt  : Display | Status=Error | Code 10: This device cannot start (Loi khoi tao phan cung/driver/PCIe link)
+  Device ID    : PCI\VEN_10DE&DEV_1DB1&SUBSYS_121210DE&REV_A1\4&1073C473&0&0009
+  Vi tri PCIe  : PCI bus 128, device 0, function 0
+  PCIe Link    : Gen3 x8
+  Driver / Svc : ver=32.0.15.7283 | inf=oem48.inf | svc=nvlddmkm
+  ProblemStatus: 0xC000009A
+  Memory BAR   : (KHONG DUOC CAP TAI NGUYEN MEMORY - thuong la Code 12 / Code 22 / Code 43)
+
+[4] KIEM TRA REGISTRY DISPLAY CLASS (AdapterType / WDDM vs TCC)
+  [0001] NVIDIA GeForce RTX 2060 SUPER | Ver=32.0.15.7283 | AdapterType= | MatchingId=pci\ven_10de&dev_1f06
+  [0004] NVIDIA Tesla V100-SXM2-16GB | Ver=32.0.15.7283 | AdapterType=2 | MatchingId=pci\ven_10de&dev_1db1&subsys_121210de
+
+[5] KIEM TRA CUA SO LARGE MEMORY (>4GB) TREN ROOT COMPLEX & KHE PEG (REGISTRY)
+  [LOI NGHIEM TRONG] PCI Root Complex KHONG CO cua so Large Memory (>4GB) trong BootConfig!
+
+[6] KET QUA NVIDIA-SMI
+  Sat Dec 12 16:50:45 2026       
+  +-----------------------------------------------------------------------------------------+
+  | NVIDIA-SMI 572.83                 Driver Version: 572.83         CUDA Version: 12.8     |
+  |-----------------------------------------+------------------------+----------------------+
+  | GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+  | Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+  |                                         |                        |               MIG M. |
+  |=========================================+========================+======================|
+  |   0  NVIDIA GeForce RTX 2060 ...  WDDM  |   00000000:01:00.0  On |                  N/A |
+  | 87%   37C    P8             17W /  184W |     391MiB /   8192MiB |      3%      Default |
+  |                                         |                        |                  N/A |
+  +-----------------------------------------+------------------------+----------------------+
+                                                                                           
+  +-----------------------------------------------------------------------------------------+
+  | Processes:                                                                              |
+  |  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+  |        ID   ID                                                               Usage      |
+  |=========================================================================================|
+  |    0   N/A  N/A            1652    C+G   ...lare WARP\Cloudflare WARP.exe      N/A      |
+  |    0   N/A  N/A            1880    C+G   C:\Windows\System32\dwm.exe           N/A      |
+  |    0   N/A  N/A           11404    C+G   C:\Windows\explorer.exe               N/A      |
+  |    0   N/A  N/A           11796    C+G   ...iles\Riot Vanguard\vgtray.exe      N/A      |
+  |    0   N/A  N/A           12948    C+G   ...h_cw5n1h2txyewy\SearchApp.exe      N/A      |
+  |    0   N/A  N/A           14096    C+G   ...App_cw5n1h2txyewy\LockApp.exe      N/A      |
+  |    0   N/A  N/A           14420    C+G   ...5n1h2txyewy\TextInputHost.exe      N/A      |
+  |    0   N/A  N/A           15612    C+G   ....0.4370.61\msedgewebview2.exe      N/A      |
+  |    0   N/A  N/A           16864    C+G   ...es\Microsoft VS Code\Code.exe      N/A      |
+  |    0   N/A  N/A           18692    C+G   ...0_x64__8j3eq9eme6ctt\IGCC.exe      N/A      |
+  |    0   N/A  N/A           19152    C+G   ...t\Edge\Application\msedge.exe      N/A      |
+  |    0   N/A  N/A           19164    C+G   ...s\Tailscale\tailscale-ipn.exe      N/A      |
+  |    0   N/A  N/A           21104    C+G   ...ntrolPanel\SystemSettings.exe      N/A      |
+  +-----------------------------------------------------------------------------------------+
+
+[7] KIEM TRA LOI DRIVER KERNEL (nvlddmkm Event ID 14 / Xid)
+  2026-12-12 16:43:30 | ID=14 |  | 00008664 00008ace 000087af 00008a85 000089ae 00008a3d 00000011 00000000 <-- Xid 62 (PMU Falcon Halt)
+  2026-12-12 15:34:19 | ID=14 |  | 000086d4 00008b3e 0000881f 00008af5 00008a1e 00008aad 00000011 00000000 <-- Xid 62 (PMU Falcon Halt)
+  2026-12-12 15:07:17 | ID=14 | \Device\Video3 | 000086d4 00008b3e 0000881f 00008af5 00008a1e 00008aad 00000011 00000000 <-- Xid 62 (PMU Falcon Halt)
+  2026-12-12 14:32:32 | ID=14 |  | 000086f5 00008b5f 00008840 00008b16 00008a3f 00008ace 00000011 00000000 <-- Xid 62 (PMU Falcon Halt)
+  2026-12-12 14:23:19 | ID=14 |  | 000086a1 00008b0b 000087ec 00008ac2 000089eb 00008a7a 00000011 00000000 <-- Xid 62 (PMU Falcon Halt)
